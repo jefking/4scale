@@ -1,11 +1,11 @@
 # Build the Go app inside Docker so Go does not need to be installed on the host.
-FROM golang:1.24-alpine AS build
+FROM golang:1.26-alpine AS build
 
 WORKDIR /app
 COPY src/go.mod ./go.mod
 RUN go mod download
 COPY src/ ./
-RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/tsnet-app .
+RUN go mod tidy && CGO_ENABLED=0 GOOS=linux go build -v -trimpath -ldflags="-s -w" -o /out/tsnet-app .
 
 # The final image contains only the executable and CA certificates.
 FROM alpine:3.21
