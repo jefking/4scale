@@ -10,17 +10,23 @@ docker build -t tsnet-app .
 
 ## Run
 
-Set `APP_ACCESS` to a JSON object mapping each app to the device tags that can call it. A caller needs one listed tag on its Tailscale device, plus access to port `8080` under your tailnet policy. An app with an empty or missing allowlist returns `403`.
+Put `TS_AUTHKEY=your-tailscale-auth-key` in `./.env`. Set `APP_ACCESS` in the same file as raw JSON.
+
+```dotenv
+APP_ACCESS={"hello":["tag:demo-client"],"echo":["tag:demo-writer"],"slug":["tag:demo-client","tag:demo-writer"]}
+```
+
+A caller needs one listed tag on its Tailscale device, plus access to port `8080` under your tailnet policy. An app with an empty or missing allowlist returns `403`. Run the container from the repo root.
 
 ```sh
 docker run --name tsnet-app \
-  -e 'APP_ACCESS={"hello":["tag:demo-client"],"echo":["tag:demo-writer"],"slug":["tag:demo-client","tag:demo-writer"]}' \
+  --env-file ./.env \
   --mount "type=bind,src=$PWD/apps,dst=/app/apps,readonly" \
   -v tsnet-state:/var/lib/tsnet \
   tsnet-app
 ```
 
-Omit the bind mount to use the demos bundled in the image. On first start, open the authentication URL in the container logs to enroll `tsnet-app`, or export a Tailscale auth key and add `-e TS_AUTHKEY` to `docker run`. Node loads the apps while Tailscale connects. Set `TS_HOSTNAME` to change the device name. The named volume preserves enrollment across restarts.
+Omit the bind mount to use the demos bundled in the image. For interactive enrollment, leave `TS_AUTHKEY` unset in `./.env` and open the authentication URL from the first-start logs. Node loads the apps while Tailscale connects. Set `TS_HOSTNAME` to change the device name. The named volume preserves enrollment across restarts.
 
 From a device with the required tag, call the apps over the tailnet.
 
