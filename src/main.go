@@ -92,10 +92,8 @@ func run(ctx context.Context) error {
 		}
 		return caller.Node.Tags, nil
 	}
-	proxy := appProxy(filepath.Join(workDir, "worker.sock"))
-	defer proxy.Transport.(*http.Transport).CloseIdleConnections()
-
 	mux := http.NewServeMux()
+	proxy := appProxy(filepath.Join(workDir, "worker.sock"))
 	mux.Handle("/apps/{name}", authorizeApps(access, lookupTags, proxy))
 	mux.HandleFunc("/{$}", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")

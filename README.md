@@ -1,6 +1,6 @@
 # tsnet app
 
-A small Go HTTP app that embeds Tailscale with `tsnet`. Docker builds the Go binary, so Go does not need to be installed on the host.
+A Go HTTP app that runs mounted Node.js functions on your tailnet. Go handles device-tag authorization and starts a private Hono worker. Docker supplies both Go and Node.js.
 
 ## Build
 
@@ -10,24 +10,36 @@ docker build -t tsnet-app .
 
 ## Run
 
-On first start, `tsnet` prints an authentication URL in the container logs. Open it to add the app to your tailnet:
-
-```sh
-docker run --name tsnet-app -v tsnet-state:/var/lib/tsnet tsnet-app
-docker logs -f tsnet-app
-```
-
-Alternatively, provide a Tailscale auth key:
+Set `APP_ACCESS` to a JSON object mapping each app to the device tags that can call it. A caller needs one listed tag on its Tailscale device, plus access to port `8080` under your tailnet policy. An app with an empty or missing allowlist returns `403`.
 
 ```sh
 docker run --name tsnet-app \
-  -e TS_AUTHKEY \
+  -e 'APP_ACCESS={"hello":["tag:demo-client"],"echo":["tag:demo-writer"],"slug":["tag:demo-client","tag:demo-writer"]}' \
+  --mount "type=bind,src=$PWD/apps,dst=/app/apps,readonly" \
   -v tsnet-state:/var/lib/tsnet \
   tsnet-app
 ```
 
-The app listens on port `8080` over the tailnet. Visit `http://tsnet-app:8080/` from a device on that tailnet. Set `TS_HOSTNAME` to change the device name. The named volume preserves the `tsnet` state across container restarts.
+Omit the bind mount to use the demos bundled in the image. On first start, open the authentication URL in the container logs to enroll `tsnet-app`, or export a Tailscale auth key and add `-e TS_AUTHKEY` to `docker run`. Node loads the apps while Tailscale connects. Set `TS_HOSTNAME` to change the device name. The named volume preserves enrollment across restarts.
 
-The auth key is read from the `TS_AUTHKEY` environment variable and should be supplied securely. The container uses `tsnet`'s userspace networking, so it does not need host networking or `/dev/net/tun`.
+From a device with the required tag, call the apps over the tailnet.
 
-See the [Tailscale tsnet docs](https://tailscale.com/docs/features/tsnet) for more details.
+```sh
+curl 'http://tsnet-app:8080/apps/hello?name=Ada'
+curl 'http://tsnet-app:8080/apps/echo' -H 'Content-Type: application/json' -d '{"ok":true}'
+curl 'http://tsnet-app:8080/apps/slug?text=Hello%20World'
+```
+
+`http://tsnet-app:8080/` serves the Go greeting to devices that can reach it. The Node worker uses a private Unix socket, so Docker needs no published ports or `/dev/net/tun`.
+
+## Add an app
+
+Create `apps/<name>/index.mjs` with a default export that takes a Web `Request` and returns a Web `Response`. Use lowercase letters, digits, and hyphens in the folder name and start it with a letter or digit.
+
+```js
+export default async function (request) {
+  return Response.json({ method: request.method });
+}
+```
+
+For dependencies, put `package.json` and `package-lock.json` in the same folder. At boot, the worker copies the mounted source and installs production dependencies in a writable temporary directory. Add the app to `APP_ACCESS` and recreate the container to serve it at `/apps/<name>`. Mount apps you trust, since they share one Node process. If an app fails to load, its name appears in the logs and the container exits.

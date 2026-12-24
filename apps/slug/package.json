@@ -1,0 +1,7 @@
+{
+  "name": "slug",
+  "private": true,
+  "dependencies": {
+    "slugify": "1.6.9"
+  }
+}
