@@ -2,7 +2,7 @@
 
 A Go HTTP app that runs mounted Node.js functions on your tailnet. Go handles device-tag authorization and starts a private Hono worker. Docker hosts Go app which serves Node.js apps.
 
-Enabling rapid development of node.js apps to be hosted anywhere within a tailnet; allows distrobution of serverless runtimes/apps to be localized and resilient.
+Enabling rapid development of node.js apps to be hosted anywhere within a tailnet; allows distribution of serverless runtimes/apps to be localized and resilient.
 
 ## Build
 
