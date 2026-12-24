@@ -50,4 +50,4 @@ export default async function (request) {
 }
 ```
 
-For dependencies, put `package.json` and `package-lock.json` in the same folder. At boot, the worker copies the mounted source and installs production dependencies in a writable temporary directory. Add the app to `APP_ACCESS` and recreate the container to serve it at `/apps/<name>`. Mount apps you trust, since they share one Node process. If an app fails to load, its name appears in the logs and the container exits.
+For dependencies, put `package.json` and `package-lock.json` in the same folder. At boot, the worker copies the mounted source and installs production dependencies in a writable temporary directory. Add the app to `APP_ACCESS` and recreate the container to serve it at `/apps/<name>`.
